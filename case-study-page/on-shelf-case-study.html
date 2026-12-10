@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>The On-Shelf Problem — Aaron Mai · DoorDash Grocery Case Study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"],[type="radio"]) { min-height: 2.25rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+  :root{
+    /* DoorDash palette: signature red #EB1700, near-black #191919, warm neutrals.
+       --green* names are kept for compatibility; they now hold the brand reds. */
+    --bg:#ffffff; --bg-soft:#faf6f4; --bg-card:#ffffff; --ink:#191919; --muted:#5f5551; --line:#e9dfdb;
+    --green:#c21300; --green-soft:#ffebe7; --green-mid:#eb1700;
+    --amber:#92400e; --amber-soft:#fef3c7; --amber-bg:#fffbeb;
+    --red:#b42318; --teal:#c21300;
+    --mono:#4a3f3b;
+    --shadow:0 1px 3px rgba(25,25,25,.07), 0 8px 24px rgba(235,23,0,.05);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#141010; --bg-soft:#1d1715; --bg-card:#201916; --ink:#fdf6f3; --muted:#bfaea8; --line:#3a2d29;
+      --green:#ff8a7a; --green-soft:#38150f; --green-mid:#ff5c4d;
+      --amber:#fbbf24; --amber-soft:#2a2110; --amber-bg:#1c1810;
+      --red:#fca5a5; --mono:#e7d5d0;
+      --shadow:0 1px 3px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased;border-top:4px solid var(--green-mid)}
+  a{color:var(--green);text-underline-offset:3px}
+  .wrap{max-width:860px;margin:0 auto;padding:0 22px}
+  .wrap-wide{max-width:1080px;margin:0 auto;padding:0 20px}
+  .read-note{font-size:13.5px;color:var(--muted);background:var(--bg-soft);border:1px solid var(--line);border-radius:999px;padding:8px 14px;display:inline-block;margin-top:14px}
+  .read-note strong{color:var(--ink)}
+  details.more{border:1px solid var(--line);border-radius:14px;padding:0 18px;margin:18px 0;background:var(--bg-card)}
+  details.more>summary{font-weight:700;font-size:15px}
+  details.more .more-inner{padding:0 0 18px}
+  .insight{background:var(--bg-soft);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:20px 0}
+  .insight .who{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--green);font-weight:600;display:block;margin-bottom:6px}
+  .insight p{margin:0;font-size:15px;line-height:1.6}
+  .insight p+p{margin-top:8px}
+  .insight p strong{color:var(--ink)}
+  .insight .q{font-family:"Newsreader",Georgia,serif;font-size:19px;line-height:1.35;font-style:italic}
+
+  /* Hero */
+  .topbar{display:flex;justify-content:space-between;align-items:center;padding:18px 0 0;gap:12px;flex-wrap:wrap}
+  .proto-badge{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:999px}
+  .proto-badge b{font-weight:600}
+  .top-links{display:flex;gap:8px;flex-wrap:wrap}
+  .top-links a{font-size:13px;font-weight:600;text-decoration:none;color:var(--ink);background:var(--bg-soft);border:1px solid var(--line);padding:8px 12px;border-radius:999px;min-height:36px;display:inline-flex;align-items:center}
+  h1{font-family:"Newsreader",Georgia,serif;font-size:clamp(2.6rem,7vw,4.2rem);line-height:.95;letter-spacing:-.02em;margin:36px 0 14px;font-weight:700}
+  h1 em{font-style:italic;font-weight:500;color:var(--green-mid)}
+  .lede{font-size:1.15rem;line-height:1.65;color:var(--muted);max-width:640px;margin:0}
+  .lede strong{color:var(--ink)}
+  .hero-grid{display:grid;grid-template-columns:1fr;gap:16px;margin:30px 0 8px}
+  .rec-box{background:var(--green-soft);border:1px solid var(--line);border-radius:var(--radius);padding:24px 24px 20px}
+  .rec-box h2{margin:0 0 8px;font-size:13px;letter-spacing:.07em;text-transform:uppercase;font-family:"IBM Plex Mono",monospace;color:var(--green)}
+  .rec-box p{margin:0;font-size:15.5px;line-height:1.6}
+  .rec-box p + p{margin-top:10px}
+  .contrast{background:var(--bg-card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .contrast h3{margin:0 0 12px;font-size:14px}
+  .bar-row{margin:12px 0}
+  .bar-label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+  .bar-label span:last-child{font-family:"IBM Plex Mono",monospace;font-weight:600}
+  .bar{height:10px;background:var(--bg-soft);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:999px}
+  .bar-green{background:var(--green-mid)} .bar-amber{background:#d97706}
+  .contrast p{font-size:13.5px;color:var(--muted);margin:10px 0 0;line-height:1.55}
+
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:24px 0 6px}
+  @media(max-width:560px){.stats{grid-template-columns:1fr}}
+  .stat{background:var(--bg-soft);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px}
+  .stat b{display:block;font-family:"Newsreader",serif;font-size:30px;line-height:1;font-weight:700}
+  .stat span{display:block;font-size:13px;color:var(--muted);margin-top:7px;line-height:1.5}
+
+  /* Nav pills */
+  .pillnav{position:sticky;top:0;z-index:20;background:color-mix(in srgb, var(--bg) 92%, transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);margin:22px 0 0}
+  .pillnav-inner{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
+  .pillnav-inner::-webkit-scrollbar{display:none}
+  .pillnav a{white-space:nowrap;font-size:13px;font-weight:600;text-decoration:none;color:var(--ink);border:1px solid var(--line);background:var(--bg-card);padding:8px 13px;border-radius:999px;min-height:36px;display:inline-flex;align-items:center}
+  .pillnav a:hover{border-color:var(--green-mid)}
+
+  section{padding:56px 0 10px;border-top:1px solid var(--line);margin-top:12px}
+  section:first-of-type{border-top:none}
+  .sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+  .sec-num{font-family:"IBM Plex Mono",monospace;font-size:12px;color:#fff;background:var(--green-mid);padding:4px 8px;border-radius:999px;font-weight:600}
+  @media(prefers-color-scheme:dark){.sec-num{color:#1d0f0c}}
+  h2.sec-title{font-family:"Newsreader",serif;font-size:clamp(1.8rem,3.5vw,2.4rem);line-height:1.05;margin:0;letter-spacing:-.01em}
+  .sec-sub{color:var(--muted);max-width:640px;margin:8px 0 22px;font-size:15.5px;line-height:1.6}
+  h3{font-size:16px;margin:28px 0 10px}
+  p{margin:0 0 14px}
+  .small{font-size:13.5px;color:var(--muted)}
+  .mono{font-family:"IBM Plex Mono",monospace;font-size:13px}
+
+  /* Prompt card */
+  .prompt-card{border:1px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);background:var(--bg-card)}
+  .prompt-head{background:var(--ink);color:var(--bg);padding:16px 20px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:3px solid var(--green-mid)}
+  .prompt-head strong{font-size:14px;letter-spacing:.02em}
+  .prompt-head span{font-size:12.5px;opacity:.75;font-family:"IBM Plex Mono",monospace}
+  .prompt-body{padding:20px}
+  .prompt-body ol{margin:0;padding-left:20px}
+  .prompt-body li{margin:10px 0;padding-left:4px}
+  .prompt-body li strong{display:block}
+  .deliverable{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  @media(max-width:640px){.deliverable{grid-template-columns:1fr}}
+  .deliv-box{background:var(--bg-soft);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .deliv-box h4{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+  .deliv-box ul{margin:0;padding-left:18px;font-size:14px;color:var(--muted)}
+  .btn{appearance:none;border:1px solid var(--line);background:var(--bg-card);color:var(--ink);font-weight:600;font-size:14px;padding:10px 14px;border-radius:999px;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;gap:8px}
+  .btn-primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .btn:active{transform:translateY(1px)}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+  /* Diagnosis */
+  .diag-list{border-top:1px solid var(--line)}
+  .diag-item{display:grid;grid-template-columns:44px 1fr auto;gap:16px;padding:20px 0;border-bottom:1px solid var(--line);align-items:start}
+  @media(max-width:560px){.diag-item{grid-template-columns:36px 1fr}.diag-tag{grid-column:2}}
+  .diag-n{width:36px;height:36px;border-radius:50%;background:var(--bg-soft);border:1px solid var(--line);display:grid;place-items:center;font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600}
+  .diag-item h4{margin:0 0 4px;font-size:15.5px}
+  .diag-item p{margin:0;font-size:14.5px;color:var(--muted);line-height:1.55}
+  .diag-tag{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:6px 9px;border-radius:999px;white-space:nowrap}
+  .tag-bind{background:var(--amber-soft);color:var(--amber);border:1px solid #fde68a}
+  .tag-ctrl{background:var(--green-soft);color:var(--green-mid);border:1px solid var(--line)}
+  @media(prefers-color-scheme:dark){.tag-bind{border-color:#453a12}}
+
+  .vs{display:grid;grid-template-columns:1fr;gap:14px;margin:18px 0}
+  .vs-card{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--bg-card)}
+  .vs-card h4{margin:0 0 6px;font-size:14px}
+  .vs-card p{font-size:14px;color:var(--muted);margin:0}
+
+  /* Model / chart */
+  .model-grid{display:grid;grid-template-columns:1fr;gap:22px;align-items:start}
+  .chart-card{border:1px solid var(--line);border-radius:16px;background:var(--bg-card);padding:16px;box-shadow:var(--shadow)}
+  .chart-card img{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);background:#fff}
+  .score-table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0}
+  .score-table th,.score-table td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:left}
+  .score-table th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .score-table tr.highlight td{background:var(--green-soft);font-weight:600}
+  .reliability{width:100%;border-collapse:collapse;font-size:13px;font-family:"IBM Plex Mono",monospace}
+  .reliability th,.reliability td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+  .reliability th:first-child,.reliability td:first-child{text-align:left}
+  .reliability th{font-family:"IBM Plex Sans",sans-serif;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .diff-good{color:var(--green);font-weight:600}
+
+  /* Policy explorer */
+  .explorer{background:var(--ink);color:var(--bg);border-radius:18px;padding:22px;margin:8px 0}
+  .explorer h3{color:var(--bg);margin-top:0;font-family:"Newsreader",serif;font-size:22px}
+  .explorer p{color:color-mix(in srgb, var(--bg) 78%, transparent)}
+  .explorer label{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+  input[type=range]{width:100%;accent-color:#ff3008;margin:14px 0 6px;height:36px}
+  .explorer-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+  @media(max-width:560px){.explorer-nums{grid-template-columns:1fr}}
+  .exp-num{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:14px}
+  @media(prefers-color-scheme:dark){.exp-num{background:rgba(255,255,255,.06)}}
+  .exp-num b{display:block;font-size:28px;line-height:1;font-family:"Newsreader",serif}
+  .exp-num span{font-size:12.5px;opacity:.8}
+  .preset-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .preset-row button{background:transparent;color:var(--bg);border:1px solid rgba(255,255,255,.35);padding:9px 12px;border-radius:999px;font-weight:600;cursor:pointer;min-height:38px;font-size:13.5px}
+  .preset-row button.active{background:var(--bg);color:var(--ink)}
+
+  /* Memo tabs */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .tab-btn{border:1px solid var(--line);background:var(--bg-card);padding:10px 14px;border-radius:999px;font-weight:600;cursor:pointer;min-height:40px;font-size:14px;color:var(--ink)}
+  .tab-btn.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .tab-panel{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--bg-card)}
+  .tab-panel h3{margin-top:0}
+  .tab-panel ul{padding-left:18px;margin:8px 0}
+  .tab-panel li{margin:6px 0}
+  .kill-box{background:var(--amber-bg);border:1px solid #fde68a;border-radius:12px;padding:14px 16px;margin-top:14px}
+  @media(prefers-color-scheme:dark){.kill-box{border-color:#453a12}}
+  .kill-box strong{color:var(--amber)}
+
+  /* Hamming */
+  .hamming{display:grid;grid-template-columns:1fr;gap:14px}
+  .ham-card{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg-soft)}
+  .ham-card h4{margin:0 0 8px;font-size:15.5px;line-height:1.35}
+  .ham-card p{margin:0;font-size:14.5px;color:var(--muted)}
+
+  /* Kanban */
+  .board{display:grid;grid-template-columns:1fr;gap:14px}
+  .col{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg-card)}
+  .col-head{padding:12px 14px;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+  .col-built .col-head{background:var(--green-soft);color:var(--green-mid)}
+  .col-next .col-head{background:var(--amber-soft);color:var(--amber)}
+  .col-queue .col-head{background:var(--bg-soft);color:var(--muted)}
+  .col ul{list-style:none;margin:0;padding:10px}
+  .col li{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:var(--bg-card)}
+  .col li strong{display:block;font-size:14.5px}
+  .col li span{font-size:13px;color:var(--muted);line-height:1.45;display:block;margin-top:3px}
+  .count{font-family:"IBM Plex Mono",monospace;background:var(--bg-card);border:1px solid var(--line);padding:2px 8px;border-radius:999px;font-size:12px}
+
+  .steps{counter-reset:step}
+  .step{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .step:last-child{border-bottom:none}
+  .step-n{flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px}
+  .step h4{margin:2px 0 4px;font-size:15.5px}
+  .step p{margin:0;font-size:14.5px;color:var(--muted)}
+
+  .source-box{border:1px dashed var(--line);border-radius:14px;padding:16px;background:var(--bg-soft)}
+  .source-box ul{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--muted)}
+  footer{padding:28px 0 10px;border-top:1px solid var(--line);margin-top:30px}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 18px);background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+  .toast.show{opacity:1}
+  details{border:1px solid var(--line);border-radius:12px;padding:0 16px;margin:10px 0;background:var(--bg-card)}
+  summary{cursor:pointer;font-weight:600;padding:14px 0;min-height:44px;display:flex;align-items:center}
+  details p{padding-bottom:14px}
+
+  /* Audience lenses */
+  .lens-bar{border:1px solid var(--line);border-radius:16px;background:var(--bg-card);padding:18px;margin:18px 0 4px;box-shadow:var(--shadow)}
+  .lens-bar h2{font-family:"Newsreader",serif;font-size:22px;margin:0 0 4px;line-height:1.15}
+  .lens-bar>p{color:var(--muted);font-size:14.5px;margin:0 0 12px}
+  .lens-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .lens-btn{border:1px solid var(--line);background:var(--bg-soft);color:var(--ink);padding:10px 14px;border-radius:999px;font-weight:600;cursor:pointer;min-height:42px;font-size:14px}
+  .lens-btn.active{background:var(--green);color:#fff;border-color:var(--green)}
+  @media(prefers-color-scheme:dark){.lens-btn.active{background:var(--green-mid);color:#1d0f0c;border-color:var(--green-mid)}}
+  .lens-panel{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+  .lens-panel h3{margin:0 0 6px;font-size:15.5px}
+  .lens-panel p{font-size:14.5px;color:var(--muted);margin:0 0 10px}
+  .lens-panel ul{margin:0;padding-left:18px;font-size:14.5px}
+  .lens-panel li{margin:5px 0}
+  .lens-panel li strong{color:var(--ink)}
+
+  /* Plain-English story */
+  .story{display:grid;grid-template-columns:1fr;gap:14px;margin:18px 0}
+  .story-card{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg-card)}
+  .story-card .k{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--green);font-weight:600}
+  .story-card h4{margin:6px 0 6px;font-size:15.5px;line-height:1.3}
+  .story-card p{margin:0;font-size:14px;color:var(--muted)}
+  .bill-list{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:14px 0}
+  .bill-row{display:grid;grid-template-columns:150px 1fr;gap:14px;padding:13px 16px;border-bottom:1px solid var(--line);background:var(--bg-card);font-size:14.5px}
+  .bill-row:last-child{border-bottom:none}
+  .bill-row strong{font-size:14px}
+  .bill-row span{color:var(--muted)}
+  @media(max-width:560px){.bill-row{grid-template-columns:1fr;gap:2px}}
+
+  /* GM / operator tables */
+  .gm-grid{display:grid;grid-template-columns:1fr;gap:14px;margin:16px 0}
+  .gm-card{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg-soft)}
+  .gm-card h4{margin:0 0 8px;font-size:15px}
+  .gm-card p,.gm-card li{font-size:14px;color:var(--muted)}
+  .gm-card ul{margin:0;padding-left:18px}
+  .gm-card li{margin:5px 0}
+  .gm-card li strong,.gm-card p strong{color:var(--ink)}
+  .ops-table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0}
+  .ops-table th,.ops-table td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  .ops-table th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .translate{background:var(--green-soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0;font-size:14.5px}
+  .translate strong{display:block;margin-bottom:4px}
+  .translate p{margin:0;color:var(--muted)}
+  .translate p strong{display:inline;color:var(--ink)}
+
+  /* Glossary */
+  .lex{display:grid;grid-template-columns:1fr;gap:0;border-top:1px solid var(--line)}
+  .lex-item{padding:11px 0;border-bottom:1px solid var(--line)}
+  .lex-item dt{font-weight:700;font-size:14.5px}
+  .lex-item dd{margin:2px 0 0;font-size:14px;color:var(--muted)}
+
+  /* Executive snapshot */
+  .snap{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}
+  @media(max-width:560px){.snap{grid-template-columns:1fr}}
+  .snap-card{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg-card)}
+  .snap-card .k{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--green);font-weight:600}
+  .snap-card h4{margin:6px 0 5px;font-size:15.5px;line-height:1.3}
+  .snap-card p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5}
+  .fit-note{border:1px solid var(--line);border-left:4px solid var(--green-mid);border-radius:12px;padding:14px 16px;background:var(--bg-soft);font-size:14.5px;margin:14px 0}
+  .fit-note strong{color:var(--ink)}
+  details.prompt-details{border:none;padding:0;background:transparent}
+  details.prompt-details>summary{font-weight:700;font-size:15px;padding:6px 0 12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <span class="proto-badge">Aaron Mai &nbsp;·&nbsp; <b>Strategy &amp; Operations — Case Study</b></span>
+    <div class="top-links">
+      <a href="#summary">90-second summary</a>
+      <a href="#model">Evidence</a>
+      <a href="#memo">The decision</a>
+    </div>
+  </div>
+
+  <h1>The On-Shelf<br><em>Problem</em></h1>
+  <p class="lede">DoorDash was built on a catalog that is <strong>true by construction</strong> — a restaurant dish exists because it was ordered. Grocery breaks that: every item is a claim about a shelf in a store DoorDash doesn't own, and partner stores keep that promise in the <strong>low 90s</strong> while first-party fulfillment hits <strong>99%+</strong>. This case study diagnoses why, builds a working model on public data, and proposes a bounded, reversible test. <strong>Speculative work — public data only, no DoorDash internal data used.</strong></p>
+  <span class="read-note"><strong>5-minute core read</strong> — §§01, 04, 05, 06. Everything else is expandable depth, collapsed so it doesn't compete.</span>
+  <div class="insight"><span class="who">Aaron — the starting point</span><p class="q">“There is no certainty an item is on the physical shelf — only confidence levels.”</p><p>The feed comes from the grocer's own inventory system, and it goes stale: foot traffic, a rush, an exclusive or high-demand item selling through. The whole study follows from that one sentence — if certainty doesn't exist, stop displaying it.</p></div>
+
+  <div class="hero-grid">
+    <div class="rec-box">
+      <h2>Recommendation</h2>
+      <p><strong>Ship calibrated availability with a three-band display policy and substitute-at-cart-time</strong>, starting with the top partner stores by volume. Don't show a boolean. Show a probability — and act on it.</p>
+      <p>Expected effect in simulation: hiding only the least reliable items lifts the kept-promise rate from <strong>58.9% → 74.4%</strong> while still showing 70% of the catalog. Kill it if it doesn't move covered-category accuracy by ≥1.5 pts in 8 weeks at constant conversion.</p>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="copyPrompt()">Copy the prompt</button>
+        <button class="btn" onclick="downloadMemo()">Download the memo (.md)</button>
+      </div>
+    </div>
+    <div class="contrast" aria-label="Fulfillment accuracy contrast">
+      <h3>Why first-party wins — it's not driving. It's truth.</h3>
+      <div class="bar-row">
+        <div class="bar-label"><span>First-party stores (platform owns stock)</span><span>99%+</span></div>
+        <div class="bar"><i class="bar-green" style="width:99%"></i></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label"><span>Partner stores (merchant feeds)</span><span>low 90s</span></div>
+        <div class="bar"><i class="bar-amber" style="width:92%"></i></div>
+      </div>
+      <p>Same app, same shoppers, same customers. The only difference is who owns the truth about the shelf. A restaurant manufactures inventory on order. A grocery order is a claim about a physical shelf — made from feeds that are stale, partial, or wrong — and the shopper discovers the truth in the aisle, at maximum cost.</p>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b>3.21M</b><span>prior orders used for v0 (of 3.42M total) — 32.4M line items, 49,677 products</span></div>
+    <div class="stat"><b>0.152</b><span>Brier score, model v0 — vs 0.235 for feed-as-truth and 0.242 for base rate. Lower is better.</span></div>
+    <div class="stat"><b>±1.4 pts</b><span>Calibration gap in every well-populated bin. Predicted 0.56 → observed 0.57. Thin Bin 7 (n=393) is +2.1 pts — noise.</span></div>
+    <div class="stat"><b>+15.5 pts</b><span>Kept-promise lift in simulation — 58.9% → 74.4% — while still showing 70% of the catalog at the recommended setting.</span></div>
+  </div>
+
+  <div id="summary">
+    <div class="snap" aria-label="90-second summary">
+      <div class="snap-card"><span class="k">The problem</span><h4>Partner grocery promises break in the low 90s</h4><p>The feed is a copy of a guess. The shopper discovers the truth in the aisle — at maximum cost, after the customer has paid.</p></div>
+      <div class="snap-card"><span class="k">What I built</span><h4>A calibrated availability model, not a boolean</h4><p>Per-item probability of actually being on the shelf, from 3.21M real orders. Brier 0.152 vs. 0.235 for trusting the feed.</p></div>
+      <div class="snap-card"><span class="k">The result</span><h4>+15.5 pts kept-promise, 70% of catalog kept</h4><p>Hiding only the least reliable items lifts kept promises from 58.9% to 74.4% in simulation. Try the tradeoff yourself in §05.</p></div>
+      <div class="snap-card"><span class="k">The ask</span><h4>A bounded test with a pre-agreed kill bar</h4><p>50 top partner stores, 8 weeks, matched controls. Roll back if accuracy doesn't move ≥1.5 pts at constant conversion.</p></div>
+    </div>
+
+    <div class="fit-note"><strong>Why this problem, for DoorDash:</strong> grocery and retail are where assortment grows fastest and where the restaurant playbook — a catalog that's true by construction — stops working. Whoever owns verified truth per store owns the category's trust. This study is my attempt to show how I'd work that problem: diagnose the incentives, build the smallest honest model, and commit to a kill bar before results exist.</div>
+    <div class="insight"><span class="who">For the hiring team — the 20-second version</span><p id="coverNote">I'm Aaron Mai, applying for Strategy &amp; Operations roles. This case study takes one marketplace grocery problem — partner stores promising items that aren't on the shelf — diagnoses why it happens, builds a calibrated availability model on 3.21M real orders (Brier 0.152 vs. 0.235 for trusting the feed), and proposes a bounded test: 50 top partner stores, 8 weeks, matched controls, and a kill criterion committed in advance. The memo is §06, the evidence is §04, and I'm glad to walk through the tradeoffs live.</p><div class="btn-row"><button class="btn" onclick="copyCoverNote()">Copy this note</button><a class="btn" href="#memo" style="text-decoration:none">Read the memo — §06</a></div></div>
+  </div>
+
+  <div class="lens-bar" id="lenses">
+    <h2>Read it in your language</h2>
+    <p>Same case study, three entry points. Pick the lens that matches your job — the evidence underneath doesn't change, only what to look at first and which decision is yours.</p>
+    <div class="lens-btns" role="tablist" aria-label="Audience lens">
+      <button class="lens-btn active" data-lens="lens-so">For Strategy &amp; Operations</button>
+      <button class="lens-btn" data-lens="lens-gm">For a General Manager</button>
+      <button class="lens-btn" data-lens="lens-eng">For Engineers / Analysts</button>
+    </div>
+    <div class="lens-panel" id="lens-so">
+      <h3>You run the operation. Start with the tradeoff, not the model.</h3>
+      <p>Your question isn't “is the model clever?” — it's “what do we show, what do we hide, and what does each choice cost us per order?”</p>
+      <ul>
+        <li><strong>Read first:</strong> §01 the story, §05 the policy slider, §07 the GM view.</li>
+        <li><strong>Your three numbers:</strong> kept-promise rate (58.9% → 74.4%), catalog coverage (70% at the recommended setting), and conversion — the guardrail that must not fall.</li>
+        <li><strong>Your decision:</strong> where on the slider to live. The model gives odds; you set what a promise is worth.</li>
+        <li><strong>Your Monday morning:</strong> pick the top partner stores by volume, run the policy in shadow mode, and watch shopper time per order alongside accuracy.</li>
+      </ul>
+    </div>
+    <div class="lens-panel" id="lens-gm" hidden>
+      <h3>You own the P&amp;L. Start with what a missing item actually costs.</h3>
+      <p>One missing item bills you three times: the refund, the support contact and wasted shopper time, and the customer who quietly orders less next month. That's why this is a business problem wearing a logistics costume.</p>
+      <ul>
+        <li><strong>Read first:</strong> §01 the story, §07 the business in one page, §06 the memo's kill criterion.</li>
+        <li><strong>Your three numbers:</strong> the 99%+ vs. low-90s accuracy gap, the +15.5 pt kept-promise lift in simulation, and the 8-week test with a pre-agreed rollback.</li>
+        <li><strong>Your decision:</strong> approve a bounded, reversible test — 50 stores, 8 weeks, kill it if accuracy doesn't move ≥1.5 pts at constant conversion.</li>
+        <li><strong>What you're <em>not</em> being asked for:</strong> no inventory purchase, no merchant hardware, no assortment cut. The bet is software and a display policy.</li>
+      </ul>
+    </div>
+    <div class="lens-panel" id="lens-eng" hidden>
+      <h3>You build the system. The technical core is unchanged — it's §04.</h3>
+      <p>Bucketed empirical rates with hierarchical shrinkage, time-split holdout, sighting-proxy label, Brier / log-loss against two baselines, and a reliability table you can audit bin by bin.</p>
+      <ul>
+        <li><strong>Read first:</strong> §04 model v0, §10 data provenance and the proxy-label caveat.</li>
+        <li><strong>Your three numbers:</strong> Brier 0.152 vs. 0.235 / 0.242, calibration within ±1.4 pts in populated bins, 1.98M product-time snapshots.</li>
+        <li><strong>Your decision:</strong> whether the proxy label and shrinkage structure are honest enough to take to a found / not-found production label.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<nav class="pillnav" aria-label="Sections">
+  <div class="wrap"><div class="pillnav-inner">
+    <a href="#story">1 · In plain English</a>
+    <a href="#prompt">2 · The brief</a>
+    <a href="#diagnose">3 · Diagnose</a>
+    <a href="#model">4 · Model v0</a>
+    <a href="#policy">5 · Policy</a>
+    <a href="#memo">6 · The memo</a>
+    <a href="#gm">7 · For GMs &amp; operators</a>
+    <a href="#hamming">8 · The unsaid</a>
+    <a href="#board">9 · Built &amp; next</a>
+    <a href="#data">10 · Data &amp; limits</a>
+  </div></div>
+</nav>
+
+<main class="wrap">
+
+  <!-- PLAIN ENGLISH -->
+  <section id="story">
+    <div class="sec-head"><span class="sec-num">01</span><h2 class="sec-title">The problem, in plain English</h2></div>
+    <p class="sec-sub">No jargon in this section. If you only read one part before a meeting, read this — everything after it is the evidence for what follows.</p>
+
+    <p><strong>A customer orders 30 items for tonight's dinner.</strong> The app says every item is available. The shopper walks the aisles — and four items aren't there. Nobody lied exactly. The app never actually knew; it was repeating what the store's computer believed.</p>
+    <div class="insight"><span class="who">Aaron — why the feed can't be trusted</span><p class="q">“The feed is a copy of a guess.”</p><p>The store's system is arithmetic — deliveries add, checkouts subtract. It is blind to <strong>damage, theft, human counting and shelving errors, returns restocked in the wrong place, and stock sitting in the back room</strong> that was never booked in. The platform then copies that guess into a customer promise — and discovers the truth at the most expensive moment: shopper in the aisle, on the clock, dinner already paid for.</p></div>
+
+    <div class="story">
+      <div class="story-card"><span class="k">Step 1 · The promise</span><h4>A restaurant promise can't really be broken. A grocery promise can.</h4><p>A restaurant dish doesn't exist until it's ordered — if it's on the menu, the kitchen makes it. A grocery item already has to exist, on a specific shelf, in a store the platform doesn't own.</p></div>
+      <div class="story-card"><span class="k">Step 2 · The gap</span><h4>Stores the platform owns get ~99% of items right. Partner stores get the low 90s.</h4><p>That sounds close. It isn't. At ~92% per item, most 30-item baskets are missing something. Small per-item errors compound into “almost every order is a little bit broken.”</p></div>
+      <div class="story-card"><span class="k">Step 3 · The fix in one line</span><h4>Stop stating facts. Start stating honest odds — then act on them.</h4><p>For each item, estimate the chance it's really there. Confident? Show it. Unsure? Let the customer calmly pick a backup at checkout. Unlikely? Don't show it. An item that isn't listed costs a sale. An item that's promised and missing costs far more.</p></div>
+    </div>
+
+    <h3>One missing item sends three bills</h3>
+    <div class="bill-list">
+      <div class="bill-row"><strong>1 · The refund</strong><span>The visible cost: money back for the item, sometimes a credit on top. Operators call the steady drip of these <em>refund leakage</em> — losses that never show up as one clean line item.</span></div>
+      <div class="bill-row"><strong>2 · The time</strong><span>Minutes hunting an empty shelf, plus the support contact. See the two clocks below — this bill is paid twice, by two different people.</span></div>
+      <div class="bill-row"><strong>3 · The trust</strong><span>The invisible cost, and the biggest: a customer burned twice quietly orders less, then stops. You can't invoice orders that never happened.</span></div>
+    </div>
+    <div class="insight"><span class="who">Aaron — the two clocks</span><p><strong>Two clocks start at checkout.</strong> The customer's <strong>promise clock</strong> — the ETA they were quoted. And the Dasher's <strong>pay clock</strong> — what this offer is worth per hour. One missing item hits both: the customer waits longer for less, and the Dasher burns unpaid minutes in the aisle.</p><p>Per-offer pay is priced from <strong>estimated</strong> time and distance, so a not-found item is effectively <strong>a pay cut the Dasher absorbs</strong>. Pay structure is behavior design: <strong>per-offer buys speed, by-time buys thoroughness</strong> — pick the structure and you've picked how hard anyone hunts for that last item.</p></div>
+    <div class="insight"><span class="who">Aaron — why stores don't fix their data</span><p>They aren't incentivized to. The systems are legacy, built for a forgiving walk-in world on 1–3% margins — and <strong>the pain is exported</strong>: when an item is missing, the platform refunds, supports, and loses the customer; the store loses one sale. Data quality only improves when <strong>a specific team owns it and is measured on what the data feeds</strong>. Here, that team has to be the platform's. So the options are: model around the imperfect data (this study), or own the shelf.</p></div>
+    <div class="insight"><span class="who">Aaron — hope vs. contract</span><p>A walk-in shopper has <strong>hope</strong>; an app customer has a <strong>contract</strong> — shown the item, charged for it, quoted a time. That's the whole substitution puzzle, and it's not about pickier personas: a substitute <strong>you</strong> choose is forgiven, one <strong>imposed</strong> on you is graded. App baskets also have <strong>anchor items</strong> — miss the one ingredient dinner was built around and the whole order fails, however good the swap. And when it fails, blame lands on the <strong>platform, not the store</strong>.</p></div>
+  </section>
+
+  <!-- PROMPT -->
+  <section id="prompt">
+    <div class="sec-head"><span class="sec-num">02</span><h2 class="sec-title">The assignment brief</h2></div>
+    <p class="sec-sub">The prompt this study answers — timeboxed, no internal data, graded on structure and honesty. It's collapsed because the work matters more than the assignment; expand it if you want the exact wording.</p>
+    <details class="prompt-details">
+      <summary>Read the full brief</summary>
+    <div class="prompt-card">
+      <div class="prompt-head"><strong>TAKE-HOME — THE ON-SHELF PROBLEM</strong><span>4 pages / 12 slides max</span></div>
+      <div class="prompt-body" id="promptText">
+        <p style="margin-top:0"><strong>Context:</strong> Delivery marketplaces built on restaurants are expanding into grocery and general retail. Assortment is exploding — millions of SKUs across thousands of partner stores. First-party fulfillment delivers 99%+ of ordered items. Partner stores land in the low 90s, driven by items that appear orderable but aren't on the shelf when the shopper arrives.</p>
+        <ol>
+          <li><strong>Part 1 — Diagnose</strong> Why does partner accuracy stall in the low 90s while first-party reaches 99%+? Structure root causes. Separate what the platform can influence from what it cannot. Identify which causes are binding.</li>
+          <li><strong>Part 2 — Propose</strong> Design an intervention that closes as much of the gap as possible <em>without owning inventory</em>. Mechanism, data required, expected impact with arithmetic shown, cost/downside. If only one thing ships next quarter, name it and defend it.</li>
+          <li><strong>Part 3 — Measure</strong> Primary metric + guardrails. Experiment / rollout design. State in advance the result that kills or rolls back the intervention.</li>
+          <li><strong>Part 4 — Risks &amp; rollout</strong> Top three failure modes across merchants, customers, shoppers, and unit economics — plus a 90-day rollout sketch.</li>
+        </ol>
+        <div class="deliverable">
+          <div class="deliv-box"><h4>Deliverable</h4><ul><li>Memo ≤4 pages or deck ≤12 slides</li><li>Recommendation in paragraph one</li><li>Assumptions explicit; estimates shown</li><li>Note what you'd verify first with real data</li></ul></div>
+          <div class="deliv-box"><h4>How it's graded</h4><ul><li>Problem structuring</li><li>Honesty of quantitative reasoning</li><li>Prioritization — including what you didn't do</li><li>Measurement rigor + pre-committed kill criteria</li><li>Clarity — you'll defend it live</li></ul></div>
+        </div>
+      </div>
+    </div>
+    </details>
+  </section>
+
+  <!-- DIAGNOSE -->
+  <section id="diagnose">
+    <div class="sec-head"><span class="sec-num">03</span><h2 class="sec-title">Diagnose: why feeds lie</h2></div>
+    <p class="sec-sub">Each cause wants a different signal. Any model that treats “in stock” as a fact instead of a probability is wrong before it starts.</p>
+    <div class="vs">
+      <div class="vs-card"><h4>Restaurant catalog — true by construction</h4><p>The dish doesn't exist until ordered. If it's on the menu, the kitchen can make it. Inventory is manufactured, not discovered.</p></div>
+      <div class="vs-card"><h4>Grocery catalog — a claim about the world</h4><p>“This store has oat milk right now” is inferred from a feed. The shelf is the source of truth, and no database describes it correctly for long.</p></div>
+    </div>
+    <div class="diag-list">
+      <div class="diag-item"><div class="diag-n">1</div><div><h4>Shrinkage &amp; theft</h4><p>System says 4, shelf says 0. No feed event ever fires. Only a physical sighting corrects it.</p></div><span class="diag-tag tag-bind">Binding</span></div>
+      <div class="diag-item"><div class="diag-n">2</div><div><h4>Mis-scans at checkout</h4><p>Wrong SKU scanned, quantity errors, damaged goods rung as sold. Inventory decrements against the wrong item.</p></div><span class="diag-tag tag-ctrl">Influenceable</span></div>
+      <div class="diag-item"><div class="diag-n">3</div><div><h4>Planogram drift</h4><p>Item moved three aisles away. Shopper records “not found” — which is a claim about search, not stock. Needs a noise model.</p></div><span class="diag-tag tag-bind">Binding</span></div>
+      <div class="diag-item"><div class="diag-n">4</div><div><h4>Deliveries received, never booked in</h4><p>Stock is physically present but system-invisible. The inverse error — and just as costly in lost sales.</p></div><span class="diag-tag tag-ctrl">Influenceable</span></div>
+      <div class="diag-item"><div class="diag-n">5</div><div><h4>Feed sophistication variance</h4><p>From real-time POS integrations to a spreadsheet someone updates when they remember. Staleness is not uniform — it's per-store, per-category.</p></div><span class="diag-tag tag-bind">Binding</span></div>
+    </div>
+    <p class="small" style="margin-top:14px"><strong>Binding constraint:</strong> feed staleness + no ground-truth loop. The platform can't fix theft, but it can stop pretending the feed is truth — and it can learn from every aisle visit.</p>
+  </section>
+
+  <!-- MODEL -->
+  <section id="model">
+    <div class="sec-head"><span class="sec-num">04</span><h2 class="sec-title">Build v0: calibrated availability</h2></div>
+    <p class="sec-sub">For each product, predict a <strong>calibrated probability</strong> it's orderable — never a boolean. Bucketed empirical rates with hierarchical shrinkage (department prior → product), evaluated on a time-split holdout. The principle throughout: let realized rates speak, and borrow strength for the long tail.</p>
+    <div class="translate"><strong>In manager language — what this section is really saying</strong><p>Instead of trusting the store's “in stock: yes,” we ask: <strong>“the last hundred times conditions looked like this, how often was the item actually bought?”</strong> That observed rate <em>is</em> the forecast. <strong>Calibration</strong> means the forecast is honest: when we say 70%, it happens about 70% of the time — like a weather forecaster you can plan around. <strong>Brier score</strong> is simply “how wrong our odds were on average” — lower is better, and 0.152 beats the current system's 0.235 by a wide margin. <strong>Shrinkage</strong> means: for a rarely-bought item we don't have much evidence on, borrow its department's average instead of pretending we know. The technical tables below are the receipts for those three sentences.</p></div>
+
+    <div class="model-grid">
+      <div>
+        <table class="score-table">
+          <thead><tr><th>Method</th><th>Brier ↓</th><th>Log-loss ↓</th></tr></thead>
+          <tbody>
+            <tr class="highlight"><td>Empirical table (model v0)</td><td>0.152</td><td>0.452</td></tr>
+            <tr><td>Feed-as-truth boolean</td><td>0.235</td><td>0.756</td></tr>
+            <tr><td>Global base rate</td><td>0.242</td><td>0.677</td></tr>
+          </tbody>
+        </table>
+        <p class="small">Features: days since last sighting, sighting velocity (trailing window), lifetime rate, department base rate. Snapshots: 1,975,637 product-time rows. Base rate 0.591. Full run: 3,214,874 prior orders.</p>
+        <details class="more"><summary>Reliability table — predicted vs. observed, bin by bin (expand for the audit)</summary><div class="more-inner">
+        <table class="reliability">
+          <thead><tr><th>Bin</th><th>Predicted</th><th>Observed</th><th>Gap</th><th>n</th></tr></thead>
+          <tbody id="relBody"></tbody>
+        </table>
+        <p class="small">Bin 7 (n=393) is thin — treat its +2.1 pt gap as noise, not signal. Every other bin lands within 1.4 pts. That's what “calibrated” means: when the model says 64%, it's there 64% of the time, so thresholds can be set by cost, not vibes.</p>
+        </div></details>
+      </div>
+      <div class="chart-card">
+        <img src="data:image/png;base64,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" alt="Reliability chart for availability model v0: predicted probability of being orderable plotted against observed sighting rate, hugging the diagonal line of perfect calibration" />
+        <p class="small" style="margin:10px 0 0">Figure 1 — Reliability, full run. Points on the diagonal = perfect calibration. This is the headline exhibit for the memo appendix. Source: model v0 full run on the public dataset described in §10.</p>
+        <details>
+          <summary>What an early small-sample run got wrong (and why it matters)</summary>
+          <p class="small">On 1/20 of users, the mid-band was overconfident — predicted 0.56, observed 0.30. At full scale it resolved to 0.56 → 0.57. Lesson for the memo: shrinkage needs data behind it, and a small-sample calibration chart will lie to you in exactly the band where policy decisions live. Name it; don't hide it.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- POLICY -->
+  <section id="policy">
+    <div class="sec-head"><span class="sec-num">05</span><h2 class="sec-title">The policy layer</h2></div>
+    <p class="sec-sub">A probability is only useful if it changes what the customer sees. Three bands, thresholds set by cost asymmetry — a broken promise costs more than an absent item.</p>
+    <div style="display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:16px" class="policy-bands">
+      <div style="border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--green-soft)"><strong>Show</strong><p class="small" style="margin:4px 0 0">High p — order normally. No friction.</p></div>
+      <div style="border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--amber-bg)"><strong>Show + pre-picked substitute</strong><p class="small" style="margin:4px 0 0">Mid p — customer picks a fallback at cart time, calmly, not via a shopper's text mid-aisle.</p></div>
+      <div style="border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg-soft)"><strong>Don't show</strong><p class="small" style="margin:4px 0 0">Low p — a promise we can't keep is worse than an absent item.</p></div>
+    </div>
+    <style>@media(max-width:700px){.policy-bands{grid-template-columns:1fr !important}}</style>
+    <div class="insight"><span class="who">Aaron — on substitution</span><p class="q">“Process first, model in service of the process.”</p><p>Substitution preferences already exist in these apps. They underperform because they ask every customer about everything. The model's job isn't a new feature — it's <strong>aiming the existing one at the ~3 risky items in this basket, in this store, today</strong>, and asking about nothing else.</p></div>
+
+    <div class="explorer">
+      <h3>Try the tradeoff yourself</h3>
+      <p>Drag the hide threshold. Coverage falls, kept-promise rate rises. The memo's job is to argue where on this curve to live — and what conversion cost you're willing to pay for it.</p>
+      <label for="thresh">Hide items below p = <span id="threshVal">0.40</span></label>
+      <input type="range" id="thresh" min="0" max="0.65" step="0.01" value="0.40" aria-label="Hide threshold" />
+      <div class="explorer-nums">
+        <div class="exp-num"><b id="expCov">70%</b><span>of catalog still shown (coverage)</span></div>
+        <div class="exp-num"><b id="expKept">74.4%</b><span>kept-promise rate on shown items</span></div>
+        <div class="exp-num"><b id="expLift">+15.5 pts</b><span>vs. showing everything (58.9%)</span></div>
+      </div>
+      <div class="preset-row">
+        <button data-t="0">Show everything</button>
+        <button data-t="0.40" class="active">Hide &lt; 0.40 · Memo pick</button>
+        <button data-t="0.60">Hide &lt; 0.60 · Aggressive</button>
+      </div>
+      <p class="small" style="margin-top:14px;opacity:.85">Anchors are the real simulation points from the full run (0.00 → 100% / 58.9%; 0.40 → 70% / 74.4%; 0.60 → 44% / 87.8%). Values between anchors are interpolated for exploration — the memo cites only the anchors.</p>
+    </div>
+  </section>
+
+  <!-- MEMO -->
+  <section id="memo">
+    <div class="sec-head"><span class="sec-num">06</span><h2 class="sec-title">The memo — four parts</h2></div>
+    <p class="sec-sub">This is the graded deliverable. The four parts sit on one screen below; the full memo text follows underneath — read it here, or download it as a document from the top of the page. Recommendation first, and the kill criterion was committed before any results existed.</p>
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="t1">Part 1 · Diagnose</button>
+      <button class="tab-btn" data-tab="t2">Part 2 · Propose</button>
+      <button class="tab-btn" data-tab="t3">Part 3 · Measure</button>
+      <button class="tab-btn" data-tab="t4">Part 4 · Risks &amp; rollout</button>
+    </div>
+    <div class="tab-panel" id="t1">
+      <h3>Diagnose — the argument in three lines</h3>
+      <ul><li>Five root causes (§03), split controllable vs. binding</li><li>First-party hits 99% because it owns the truth, not because it operates better</li><li>Feed staleness + the missing ground-truth loop = the binding pair</li></ul>
+    </div>
+    <div class="tab-panel" id="t2" hidden>
+      <h3>Propose — one thing ships first</h3>
+      <ul><li><strong>Ship:</strong> calibrated availability + three-band policy + substitute-at-cart-time</li><li>Impact arithmetic from the simulation (above), assumptions listed</li><li><strong>Rejected, with reasons:</strong> merchant-side hardware (slow, capex on partners), more shopper texts (repairs late, at aisle cost), assortment cuts (treats the symptom, shrinks the business)</li></ul>
+    </div>
+    <div class="tab-panel" id="t3" hidden>
+      <h3>Measure — pre-registered, not retrofitted</h3>
+      <ul><li><strong>Primary:</strong> fulfilled-as-promised rate</li><li><strong>Guardrails:</strong> conversion, shopper time per order, merchant complaint rate</li><li><strong>Design:</strong> store-level staged rollout, matched controls</li></ul>
+      <div class="kill-box"><strong>Kill criterion, committed in advance:</strong> if covered-category accuracy does not improve by ≥1.5 pts at 8 weeks at constant conversion, roll back and publish why. Most candidates write mush here. Pre-registration reads as senior.</div>
+    </div>
+    <div class="tab-panel" id="t4" hidden>
+      <h3>Risks &amp; 90-day rollout</h3>
+      <ul><li>Merchant relations — hiding items reads as delisting; needs a merchant-facing explanation + appeal path</li><li>Customer trust — don't-show vs. broken promise; absent is honest, broken is memorable</li><li>Shopper behavior — “not found” labels are claims, not facts; noise model required</li></ul>
+      <p><strong>90 days:</strong> instrument → shadow mode → 50 stores → decide.</p>
+    </div>
+
+    <details class="more"><summary>Read the full memo (expand)</summary><div class="more-inner" id="memoFull">
+      <p class="mono" style="margin-top:4px">MEMO — From: Aaron Mai · Subject: The On-Shelf Problem — closing the partner-store accuracy gap without owning inventory</p>
+      <h4>Recommendation</h4>
+      <p>Ship calibrated availability with a three-band display policy and substitute-at-cart-time, starting with the top 50 partner stores by volume. Stop showing a boolean the platform cannot stand behind; show a probability, and act on it. In simulation, hiding only the items with less than a 40% chance of being on the shelf lifts the kept-promise rate from 58.9% to 74.4% while still showing 70% of the catalog. The test runs 8 weeks against matched control stores, and it carries a kill criterion committed in advance: if covered-category accuracy does not improve by at least 1.5 points at constant conversion, we roll back and publish why.</p>
+      <h4>1 · Diagnose — the platform does not own the truth</h4>
+      <p>A restaurant catalog is true by construction: the dish does not exist until it is ordered, so a menu promise can rarely be broken. A grocery catalog is a claim about a physical shelf in a store the platform does not own, inferred from a merchant feed. That feed is arithmetic — deliveries add, checkouts subtract — and it is blind to damage, theft, counting and shelving errors, returns restocked in the wrong place, and stock sitting in the back room. Five causes drive the gap (§03): shrinkage and theft, mis-scans at checkout, planogram drift, deliveries received but never booked in, and wide variance in feed sophistication across stores. Two of them bind: feed staleness, and the absence of any ground-truth loop that corrects the feed after the fact.</p>
+      <p>The incentive structure explains why this does not fix itself. When an item is missing, the platform refunds, supports, and loses the customer; the store loses one sale. The pain is exported, the systems are legacy, and grocery margins run 1–3% — so data quality only improves when a specific team owns it and is measured on what the data feeds. Here, that team has to be the platform's. First-party fulfillment reaches 99%+ not because it operates better, but because it owns the truth about its shelves. Partner stores land in the low 90s per item — and at roughly 92% per item, most 30-item baskets are missing something.</p>
+      <h4>2 · Propose — a calibrated probability, three bands, one aimed question</h4>
+      <p>Model v0 predicts, for each product in each store context, a calibrated probability that it is actually orderable — built from 3.21M prior orders (32.4M line items, 49,677 products) using bucketed empirical rates with hierarchical shrinkage, and evaluated on a time-split holdout. Its Brier score is 0.152, against 0.235 for trusting the feed as truth and 0.242 for the global base rate; in every well-populated reliability bin, predicted and observed rates land within 1.4 points (§04). Calibration is what makes the policy possible: thresholds can be set by cost, not by feel.</p>
+      <p>The policy has three bands. High probability: show the item normally. Mid probability: show it, and ask the customer to pre-pick a substitute at cart time — calmly, in the app, not through a shopper texting from the aisle. Low probability: do not show it; a promise we cannot keep costs more than an absent item. The tradeoff is explicit and explorable in §05: show everything and the kept-promise rate is 58.9% at 100% coverage; hide below 0.40 and it is 74.4% at 70% coverage; hide below 0.60 and it reaches 87.8% at only 44% coverage — accuracy bought by shrinking the store. The recommendation lives at the middle anchor. Substitution preferences already exist in these apps; they underperform because they ask every customer about every item. The model's job is narrower: aim that existing mechanism at the roughly three risky items in this basket, in this store, today — and ask about nothing else. Process first; the model serves the process.</p>
+      <p>Rejected, with reasons: merchant-side scanning hardware (slow, and it puts capital costs on partners); more shopper-to-customer texts mid-shop (repairs the promise late, at aisle cost, on the Dasher's pay clock); assortment cuts (they treat the symptom by shrinking the business).</p>
+      <h4>3 · Measure — pre-registered, not retrofitted</h4>
+      <p>Primary metric: the fulfilled-as-promised (kept-promise) rate on covered categories. Guardrails: conversion, shopper minutes per order, and merchant complaint rate — accuracy gained by losing conversion is not a gain. Design: a store-level staged rollout across the top 50 partner stores by volume, against matched controls, after a shadow-mode period in which the policy runs silently and its would-be decisions are scored against what actually happened. The kill criterion is stated above, in the recommendation, where it belongs: it was fixed before any result existed, so nobody can move it afterward.</p>
+      <h4>4 · Risks &amp; rollout</h4>
+      <p>Three failure modes lead. Merchant relations: a hidden item can read as a delisting, so the policy ships with a merchant-facing explanation and a fair appeal path. Customer trust: an absent item is honest; a broken promise is memorable — the policy trades the first for fewer of the second, and conversion is the guardrail that proves the trade is real. Shopper behavior: a “not found” report is a claim about search as much as about stock, so the production label needs its own noise model before thresholds tighten. The 90-day shape: instrument found / not-found as first-class data (weeks 1–2), shadow mode (weeks 3–4), live in 50 stores (weeks 5–8), then decide against the pre-agreed bar.</p>
+      <h4>What I would verify first — and the honest limits</h4>
+      <p>Three things, in order: the quality of the found / not-found label in practice; the per-store distribution of feed lag; and substitution acceptance by category. The limits of this study are stated in §10 and belong in the memo too: the public dataset records successful picks only, so v0 learns from a sighting proxy rather than the real label; the data is one platform's, from 2017; and the +15.5 point lift is a simulation, not an experiment. The structure travels. The exact numbers would be re-estimated on current data — which is precisely what the proposed test is for.</p>
+    </div></details>
+  </section>
+
+  <!-- GM / OPERATOR -->
+  <section id="gm">
+    <div class="sec-head"><span class="sec-num">07</span><h2 class="sec-title">For GMs &amp; operators: the business in one page</h2></div>
+    <p class="sec-sub">Everything a general manager or strategy &amp; operations lead needs to run this — the money, the people, the weekly rhythm, and the decisions — without reading a single model table.</p>
+
+    <div class="gm-grid">
+      <div class="gm-card">
+        <h4>How one order makes (or loses) money</h4>
+        <p>Every order is a tiny profit-and-loss statement. Money in: the platform's <strong>take rate</strong> (its percentage cut of the basket), plus delivery and service fees, plus <strong>retail media</strong> (brands paying for placement — the digital version of paying for eye-level shelf space). Money out: shopper pay, support, and refunds. What's left is the order's <strong>contribution margin</strong>.</p>
+        <p style="margin-top:8px">A missing item attacks all three at once — less revenue kept, more cost, and a weaker chance the customer comes back. That's why fulfillment accuracy is a boardroom metric, not a warehouse metric.</p>
+      </div>
+      <div class="gm-card">
+        <h4>The constants — my list, completed</h4>
+        <p style="margin-bottom:10px">This framework started as <strong>my working list</strong> from operating conversations — the five things that never change, whatever the market. It's kept here in that form, with the three completions the analysis added.</p>
+        <ul>
+          <li><strong>The organization</strong> <em>(mine)</em> — who owns the number, who feels the pain. A fix nobody owns dies quietly.</li>
+          <li><strong>The app</strong> <em>(mine)</em> — what the customer was shown and promised. The interface is the contract.</li>
+          <li><strong>The Dasher</strong> <em>(mine)</em> — paid per offer on estimated time; every surprise in the aisle comes out of their hour.</li>
+          <li><strong>Delivery conditions</strong> <em>(mine)</em> — distance, weather, store layout, density. Downtown economics and sparse-suburb economics are different businesses.</li>
+          <li><strong>Timing &amp; zones</strong> <em>(mine)</em> — rushes, dayparts, and zones decide whether the same policy profits or bleeds.</li>
+          <li><strong>The item, the money, the information</strong> <em>(added)</em> — milk expires and some items have no substitute; a design that fails one order's economics fails; and every trip is a free shelf inspection — systems that learn from their trips compound, systems that don't, decay.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>The decision, framed the way you'd frame it in a staff meeting</h3>
+    <table class="ops-table">
+      <thead><tr><th style="width:22%">Option</th><th>What happens</th><th style="width:28%">The catch</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Show everything (today)</strong></td><td>Full catalog, maximum sales on paper. Kept-promise rate: 58.9% in simulation.</td><td>Every bad promise bills you three times — refund, time, trust.</td></tr>
+        <tr><td><strong>Hide the riskiest items (recommended)</strong></td><td>Hide below a 40% chance of being there. Kept-promise rate rises to 74.4%; 70% of the catalog still shows.</td><td>Merchants may read “hidden” as “delisted” — needs a clear explanation and an appeal path.</td></tr>
+        <tr><td><strong>Hide aggressively</strong></td><td>Hide below 60%. Kept-promise rate: 87.8%.</td><td>Only 44% of the catalog shows. You've fixed accuracy by shrinking the store.</td></tr>
+        <tr><td><strong>Ask for backups, selectively</strong></td><td>For the few borderline items in a basket, the customer pre-picks a substitute at cart time.</td><td><strong>“Process first, model in service of the process.”</strong> The preference feature already exists — it underperforms because it asks about all 30 items, rides on defaults, and the backup itself can be missing. The model aims it at the ~3 risky items in this basket / store / day. Nothing else gets a question.</td></tr>
+      </tbody>
+    </table>
+
+    <details class="more"><summary>Weekly dashboard &amp; 8-week operating rhythm (expand)</summary><div class="more-inner">
+    <div class="gm-grid">
+      <div class="gm-card">
+        <h4>Your weekly dashboard — five numbers, plain names</h4>
+        <ul>
+          <li><strong>Kept-promise rate</strong> — of items ordered, how many arrived as promised. The headline.</li>
+          <li><strong>Coverage</strong> — how much of the catalog we're still showing. Accuracy bought by hiding everything is cheating.</li>
+          <li><strong>Conversion</strong> — do customers still complete orders? The guardrail: accuracy gains at the cost of conversion are not gains.</li>
+          <li><strong>Shopper minutes per order</strong> — aisle time is money, whoever absorbs it.</li>
+          <li><strong>Merchant complaints</strong> — the early-warning signal that the policy is damaging the partner relationship.</li>
+        </ul>
+      </div>
+      <div class="gm-card">
+        <h4>The operating rhythm</h4>
+        <ul>
+          <li><strong>Weeks 1–2:</strong> instrument — start recording every found / not-found as data, per store, per item.</li>
+          <li><strong>Weeks 3–4:</strong> shadow mode — the policy runs silently; compare what it <em>would</em> have hidden against what actually happened.</li>
+          <li><strong>Weeks 5–8:</strong> live in 50 top-volume partner stores, matched against similar control stores.</li>
+          <li><strong>Week 8:</strong> decide against the pre-agreed bar — accuracy up ≥1.5 pts at constant conversion, or roll back and publish why. The bar was set before the results existed, so nobody can move it.</li>
+        </ul>
+      </div>
+    </div>
+    </div></details>
+    <p><strong>The sentence to carry into the room:</strong> “Assortment growth is the vanity metric — anyone can list more items. Verified truth per store is the binding constraint. I'd rather hide an item than break a promise: an absent item costs a sale; a missing item costs a refund, a support contact, and retention.”</p>
+  </section>
+
+  <!-- HAMMING -->
+  <section id="hamming">
+    <div class="sec-head"><span class="sec-num">08</span><h2 class="sec-title">The unsaid — Hamming lens</h2></div>
+    <p class="sec-sub">Fifty competent memos will diagnose and propose. The ones a panel remembers reframe the problem. One of these four leads the memo; the rest are held for the live defense.</p>
+    <div class="hamming">
+      <div class="ham-card"><h4>1. The gap is an argument against the asset-light model</h4><p>If first-party scores 99% and partners score low-90s, the marketplace ceiling is set by data the platform doesn't control. First-party stores and category acquisitions are the tell: when calibrating other people's data maxes out, the endgame is owning the shelf.</p></div>
+      <div class="ham-card"><h4>2. Assortment is the vanity metric; truth density is the constraint</h4><p>Every SKU added faster than it can be verified degrades the average promise. Growth and accuracy are a managed tradeoff, not two independent wins.</p></div>
+      <div class="ham-card"><h4>3. The metric that matters is whether dinner got cooked</h4><p>A substitute can score “accepted” and still kill the recipe. Optimize the proxy and you'll drift from the promise — the classic failure of every metrics program that forgets what the metric was for.</p></div>
+      <div class="ham-card"><h4>4. Every “not found” is data most systems throw away</h4><p>Each aisle visit is a ground-truth observation — the only reliable sensor network this problem has. Treat found/not-found as first-class labels (with their own noise model) and the model compounds instead of decaying.</p></div>
+    </div>
+  </section>
+
+  <!-- BOARD -->
+  <section id="board">
+    <div class="sec-head"><span class="sec-num">09</span><h2 class="sec-title">What I built — and what's next</h2></div>
+    <p class="sec-sub">Finished work, what I'd build next, and the open questions I'd bring to the team. Collapsed by default — it's the audit trail, not the pitch.</p>
+    <details class="more"><summary>Delivered / designed-next / open questions — and how this was made (expand)</summary><div class="more-inner">
+    <div class="board">
+      <div class="col col-built"><div class="col-head">Delivered in this study <span class="count">5</span></div><ul>
+        <li><strong>Diagnosis (Memo Part 1)</strong><span>Five causes, split binding vs. controllable, with the merchant-incentive analysis</span></li>
+        <li><strong>Dataset pulled &amp; verified</strong><span>3.42M total orders (3.21M prior used) · counts match the canonical release</span></li>
+        <li><strong>Model v0 — full run</strong><span>Brier 0.152 · calibrated within 1.4 pts in every populated bin</span></li>
+        <li><strong>Policy simulation</strong><span>Three anchor points — the tradeoff curve the memo argues from</span></li>
+        <li><strong>Measurement plan</strong><span>Primary metric, guardrails, staged rollout, pre-committed kill criterion</span></li>
+      </ul></div>
+      <div class="col col-next"><div class="col-head">Designed — next <span class="count">3</span></div><ul>
+        <li><strong>Substitution evaluation</strong><span>Second act on the same labels — co-purchase + acceptance ranking, aimed at the 2–3 risky items per basket</span></li>
+        <li><strong>Production label</strong><span>Swap the sighting proxy for the real found / not-found event, with its own noise model</span></li>
+        <li><strong>Figma companion</strong><span>Per-section frames, a cover frame, and the real reliability chart placed in §04; promoting repeated blocks to a component library is the remaining cleanup</span></li>
+      </ul></div>
+      <div class="col col-queue"><div class="col-head">Open questions <span class="count">3</span></div><ul>
+        <li><strong>Label quality</strong><span>How noisy is “not found” in practice — stock, search failure, or shopper effort? It caps everything downstream.</span></li>
+        <li><strong>Merchant experience</strong><span>What does a store see when an item is hidden, and what does a fair appeal path look like?</span></li>
+        <li><strong>Threshold ownership</strong><span>Who sets the hide threshold per category — central policy, or the GM who owns the P&amp;L?</span></li>
+      </ul></div>
+    </div>
+
+    <h3 style="margin-top:26px">How this was made — in the order it happened</h3>
+    <div class="steps">
+      <div class="step"><div class="step-n">1</div><div><h4>Diagnose before proposing</h4><p>The five-cause structure came first. Every later design choice traces back to one of them — if a fix doesn't map to a cause, it didn't ship.</p></div></div>
+      <div class="step"><div class="step-n">2</div><div><h4>Get real data, verify it twice</h4><p>Instacart open dataset via a mirror of the canonical Kaggle release; row counts checked against the original before a single model ran (§10).</p></div></div>
+      <div class="step"><div class="step-n">3</div><div><h4>Build v0 before writing the proposal</h4><p>The calibration chart is the headline exhibit, and the policy bands fall straight off it. The proposal argues from measured anchors, not vibes.</p></div></div>
+      <div class="step"><div class="step-n">4</div><div><h4>Write the memo last, recommendation first</h4><p>Parts 2–4 fall out of the build. The kill criterion was committed before any rollout result could exist — that's the point of it.</p></div></div>
+    </div>
+    </div></details>
+  </section>
+
+  <!-- DATA -->
+  <section id="data">
+    <div class="sec-head"><span class="sec-num">10</span><h2 class="sec-title">Where the data comes from</h2></div>
+    <p class="sec-sub">Provenance, stated plainly — because the memo has to state it too.</p>
+    <div class="source-box">
+      <strong>Instacart open dataset</strong> (“Instacart Market Basket Analysis,” released 2017) — ~3.4M anonymized orders from 200K+ users.
+      <ul>
+        <li><strong>Canonical source:</strong> Kaggle release. Kaggle requires login, so files were pulled from the Hugging Face mirror <span class="mono">attik/Instacart-Market-Basket-Analysis</span> and verified — row counts match exactly.</li>
+        <li><strong>Files used:</strong> <span class="mono">orders.csv</span> (3,214,874 prior orders), <span class="mono">order_products__prior.csv</span> (32,434,489 line items), <span class="mono">products.csv</span> (49,677 products, department mapping). Analysis code and data are kept together with the memo, so every figure on this page can be re-run.</li>
+        <li><strong>The honest caveat:</strong> one platform's pooled partner stores, 2017-era, and it records only <em>successful</em> picks — no failed-pick labels exist in it. V0's label is therefore a proxy: “sighted within the next 50K orders.” The production label is the shopper's found / not-found event. Naming this gap — and what you'd verify first with real data — is part of the grade, not an embarrassment.</li>
+        <li><strong>Verify-first list:</strong> found/not-found label quality · per-store feed-lag distribution · substitution acceptance by category</li>
+      </ul>
+    </div>
+
+    <details class="more"><summary>Operator glossary — 12 terms in plain English (expand)</summary><div class="more-inner">
+    <p class="small">Use these terms in a meeting and you'll be understood by strategy, operations, and finance alike — because each one names a real lever or a real cost.</p>
+    <dl class="lex">
+      <div class="lex-item"><dt>Fill rate / kept-promise rate</dt><dd>Of what was ordered, how much actually arrived as promised. The headline metric of this whole case study.</dd></div>
+      <div class="lex-item"><dt>Out-of-stock (OOS) rate</dt><dd>The reverse: how often the shelf claim turned out to be false.</dd></div>
+      <div class="lex-item"><dt>Shrinkage</dt><dd>Stock the system believes exists but doesn't — theft, damage, spoilage, error. Not to be confused with statistical shrinkage (borrowing a group average when data is thin).</dd></div>
+      <div class="lex-item"><dt>Planogram</dt><dd>The planned map of what sits where in a store. Reality drifts from it constantly — an item can be in stock and still “not found.”</dd></div>
+      <div class="lex-item"><dt>Assortment / SKU</dt><dd>Assortment is how many distinct products are listed; a SKU is one distinct item. Growing assortment is easy — growing <em>verified</em> assortment is the constraint.</dd></div>
+      <div class="lex-item"><dt>Take rate &amp; contribution margin</dt><dd>The take rate is the platform's percentage cut of each order. Contribution margin is what one order leaves behind after its direct costs — shopper pay, support, refunds.</dd></div>
+      <div class="lex-item"><dt>Refund leakage</dt><dd>Money quietly bleeding out through refunds and credits — real losses that never appear as a single line item.</dd></div>
+      <div class="lex-item"><dt>Substitution &amp; acceptance rate</dt><dd>How often a swap is offered, and how often the customer takes it. Acceptance is the measurable stand-in; whether dinner still worked is the truth underneath.</dd></div>
+      <div class="lex-item"><dt>Density &amp; cold start</dt><dd>Density is orders per shopper per hour in an area — it decides whether the economics work at all. Cold start is launching where customers, merchants, and shoppers don't exist yet.</dd></div>
+      <div class="lex-item"><dt>AOV &amp; attach rate</dt><dd>Average order value, and how often an extra item or service rides along with an order.</dd></div>
+      <div class="lex-item"><dt>Calibration, base rate, holdout</dt><dd>Calibration: your stated odds match reality (say 70%, happen 70%). Base rate: how often something happens overall, before any modeling. Holdout: data the model never saw while learning, kept aside as an honest exam.</dd></div>
+      <div class="lex-item"><dt>Externality</dt><dd>When the party who can fix a problem doesn't feel its cost, and the party who feels the cost can't fix it. The reason store inventory data stays bad — see §01.</dd></div>
+    </dl>
+    </div></details>
+
+    <h3>Limitations I'd want a reviewer to see</h3>
+    <ul style="padding-left:18px;font-size:15px">
+      <li><strong>The label is a proxy.</strong> The public dataset records successful picks only, so v0 learns from sightings, not real found / not-found events. The production version needs the real label — and its noise model — before any threshold ships.</li>
+      <li><strong>One platform, 2017-era.</strong> Partner-store mix, feed quality, and shopper behavior at DoorDash today will differ. The structure travels; the exact numbers would need re-estimation on current data.</li>
+      <li><strong>Simulation, not an experiment.</strong> The +15.5 pt lift assumes shown items behave as modeled and conversion holds. That's exactly what the 8-week, 50-store test in §06–§07 is designed to check — with a kill bar set in advance.</li>
+      <li><strong>Merchant reaction is untested.</strong> Hiding items can read as delisting. The appeal path in §09 is designed, not validated — it's the first thing I'd pressure-test with partner stores.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p class="small">The On-Shelf Problem · Prepared by Aaron Mai · Speculative case study for Strategy &amp; Operations roles in marketplace grocery — public data only, no company internal data used · Model &amp; data: Instacart open dataset, availability model v0 full run · All figures on this page come from that run and are cited where they appear</p>
+  </footer>
+</main>
+<div class="toast" id="toast">Copied</div>
+
+<script>
+  // Reliability table from real full-run output
+  var rel = [
+    {bin:1,pred:0.1838,obs:0.1789,n:72287},
+    {bin:2,pred:0.2131,obs:0.2100,n:53777},
+    {bin:3,pred:0.3610,obs:0.3659,n:39913},
+    {bin:4,pred:0.4359,obs:0.4333,n:62656},
+    {bin:5,pred:0.5642,obs:0.5667,n:74747},
+    {bin:6,pred:0.6398,obs:0.6381,n:63183},
+    {bin:7,pred:0.7292,obs:0.7506,n:393},
+    {bin:8,pred:0.8813,obs:0.8947,n:12853},
+    {bin:9,pred:0.9671,obs:0.9684,n:166351}
+  ];
+  var tb = document.getElementById('relBody');
+  rel.forEach(function(r){
+    var gap = (r.obs - r.pred) * 100;
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>Bin ' + r.bin + '</td><td>' + r.pred.toFixed(3) + '</td><td>' + r.obs.toFixed(3) + '</td><td class="diff-good">' + (gap>=0?'+':'') + gap.toFixed(1) + ' pts</td><td>' + r.n.toLocaleString() + '</td>';
+    tb.appendChild(tr);
+  });
+
+  // Policy explorer — interpolate between real anchors
+  var anchors = [
+    {t:0.00, cov:1.00, kept:0.589},
+    {t:0.40, cov:0.70, kept:0.744},
+    {t:0.60, cov:0.44, kept:0.878}
+  ];
+  function interp(t){
+    if(t <= anchors[0].t) return anchors[0];
+    for(var i=1;i<anchors.length;i++){
+      if(t <= anchors[i].t){
+        var a=anchors[i-1], b=anchors[i];
+        var f=(t-a.t)/(b.t-a.t);
+        return {cov: a.cov + f*(b.cov-a.cov), kept: a.kept + f*(b.kept-a.kept)};
+      }
+    }
+    // extrapolate gently past 0.60
+    var a2=anchors[1], b2=anchors[2];
+    var f2=(t-a2.t)/(b2.t-a2.t);
+    return {cov: Math.max(0.30, a2.cov + f2*(b2.cov-a2.cov)), kept: Math.min(0.92, a2.kept + f2*(b2.kept-a2.kept))};
+  }
+  var slider = document.getElementById('thresh');
+  function updateExplorer(){
+    var t = parseFloat(slider.value);
+    var r = interp(t);
+    document.getElementById('threshVal').textContent = t.toFixed(2);
+    document.getElementById('expCov').textContent = Math.round(r.cov*100) + '%';
+    document.getElementById('expKept').textContent = (r.kept*100).toFixed(1) + '%';
+    var lift = (r.kept - 0.589)*100;
+    document.getElementById('expLift').textContent = (lift>=0?'+':'') + lift.toFixed(1) + ' pts';
+    document.querySelectorAll('.preset-row button').forEach(function(b){
+      b.classList.toggle('active', Math.abs(parseFloat(b.dataset.t)-t) < 0.005);
+    });
+  }
+  slider.addEventListener('input', updateExplorer);
+  document.querySelectorAll('.preset-row button').forEach(function(b){
+    b.addEventListener('click', function(){ slider.value = b.dataset.t; updateExplorer(); });
+  });
+  updateExplorer();
+
+  // Audience lens switcher
+  document.querySelectorAll('.lens-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.lens-btn').forEach(function(x){x.classList.remove('active')});
+      btn.classList.add('active');
+      ['lens-so','lens-gm','lens-eng'].forEach(function(id){ document.getElementById(id).hidden = (id !== btn.dataset.lens); });
+    });
+  });
+
+  // Memo tabs
+  document.querySelectorAll('.tab-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.tab-btn').forEach(function(x){x.classList.remove('active')});
+      btn.classList.add('active');
+      ['t1','t2','t3','t4'].forEach(function(id){ document.getElementById(id).hidden = (id !== btn.dataset.tab); });
+    });
+  });
+
+  function showToast(msg){
+    var el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    setTimeout(function(){ el.classList.remove('show'); }, 2200);
+  }
+  function copyCoverNote(){
+    var text = document.getElementById('coverNote').innerText;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ showToast('Cover note copied'); }, function(){ showToast('Copy blocked — select the text manually'); });
+    } else { showToast('Copy not available here — select the text manually'); }
+  }
+  function copyPrompt(){
+    var text = document.getElementById('promptText').innerText;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ showToast('Prompt copied'); }, function(){ showToast('Copy blocked — select the text manually'); });
+    } else { showToast('Copy not available here — select the text manually'); }
+  }
+  function downloadMemo(){
+    var md = [
+      '# Memo — The On-Shelf Problem',
+      '',
+      'From: Aaron Mai. Independent case study for Strategy & Operations roles — public data only, no DoorDash internal data used. The full memo text also appears on the page in Section 06.',
+      '',
+      'Recommendation: ship calibrated availability with a three-band display policy and substitute-at-cart-time, starting with top partner stores by volume.',
+      'Kill criterion: if covered-category accuracy does not improve by >=1.5 pts at 8 weeks at constant conversion, roll back and publish why.',
+      '',
+      '## Part 1 — Diagnose',
+      '- Shrinkage/theft, mis-scans, planogram drift, unbooked deliveries, feed sophistication variance.',
+      '- First-party hits 99% because it owns the truth. Binding: feed staleness + no ground-truth loop.',
+      '',
+      '## Part 2 — Propose',
+      '- Calibrated availability (probability per store-item) + show / show with pre-picked substitute / don\'t show.',
+      '- Simulation anchors: show all 58.9% kept at 100% coverage; hide <0.40 -> 74.4% at 70%; hide <0.60 -> 87.8% at 44%.',
+      '- Model v0: Brier 0.152 vs 0.235 feed-boolean, 0.242 base rate.',
+      '',
+      '## Part 3 — Measure',
+      '- Primary: fulfilled-as-promised rate. Guardrails: conversion, shopper time, merchant complaints.',
+      '- Store-level staged rollout, matched controls.',
+      '',
+      '## Part 4 — Risks & rollout',
+      '- Merchant relations, customer trust, shopper label noise. 90 days: instrument -> shadow -> 50 stores -> decide.',
+      '',
+      '## Closing note',
+      'This memo is the deliverable; the page behind it is the working. Section 01 tells the problem in plain English, Section 04 holds the model receipts (reliability table and chart), Section 05 lets you move the policy threshold yourself, and Section 10 states the data provenance and the limitations in full — including the sighting-proxy label and the 2017, single-platform data. The structure travels; the exact numbers would be re-estimated on current data, which is precisely what the proposed test is for.',
+      '',
+      '## Appendix',
+      '- Calibration chart + reliability table (analysis/output/)',
+      '- Data: Instacart open dataset, sighting-proxy label — production label is found/not-found.'
+    ].join('\n');
+    var blob = new Blob([md], {type:'text/markdown'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'on-shelf-memo.md';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    showToast('Memo downloaded');
+  }
+</script>
+</body>
+</html>

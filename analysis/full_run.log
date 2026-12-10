@@ -1,0 +1,19 @@
+orders=3,214,874  line_items=32,434,489  products=49,677
+snapshot rows=1,975,637  base rate=0.591
+empirical table (model) brier=0.1523  logloss=0.4524
+feed-as-truth boolean  brier=0.2347  logloss=0.7558
+global base rate       brier=0.2421  logloss=0.6773
+ bin     pred      obs      n
+   1 0.183765 0.178884  72287
+   2 0.213094 0.209997  53777
+   3 0.360986 0.365946  39913
+   4 0.435917 0.433318  62656
+   5 0.564201 0.566725  74747
+   6 0.639800 0.638067  63183
+   7 0.729159 0.750636    393
+   8 0.881287 0.894655  12853
+   9 0.967146 0.968416 166351
+policy show everything  coverage=1.00  kept-rate=0.589  (baseline kept-rate 0.589 at coverage 1.00)
+policy hide p<0.40      coverage=0.70  kept-rate=0.744  (baseline kept-rate 0.589 at coverage 1.00)
+policy hide p<0.60      coverage=0.44  kept-rate=0.878  (baseline kept-rate 0.589 at coverage 1.00)
+wrote output/reliability_v0.png

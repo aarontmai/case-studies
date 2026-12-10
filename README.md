@@ -80,5 +80,60 @@ in `analysis/data/`, and run `availability_v0.py`.
 
 ---
 
-*Independent case study. Not affiliated with DoorDash, Instacart, or
-any company named; brand palettes are used for tailoring only.*
+## Also in this repo: The Instant Problem
+
+*Why a peer-to-peer payments platform cannot check everything — and
+how to run the review operation that catches the money without
+freezing the customers.* All files under [`the-instant-problem/`](the-instant-problem/).
+
+A P2P app promises instant money and is legally required to catch
+laundering moving through it — while processing ~168,000 transfers a
+day it can carefully review a few hundred. In January 2025 one
+platform took $255M in penalties in two days: $80M for AML failures
+*and* up to $175M for mishandling fraud disputes and freezing
+legitimate users. Both failures are the same design failure.
+
+**The decision:** run review as a capacity-ranked, expected-loss
+operation in three tiers — hold & review the top 250 transfers a day
+ranked by probability × dollars at risk; give the next 750 friction
+(step-up verification + settlement delay) instead of freezes; release
+the rest instantly and sample 0.1% of cleared traffic so the operation
+can measure its own misses.
+
+### The analysis behind it
+
+Pressure-tested on the published IBM AML research dataset
+(5,078,345 transactions, 5,177 labeled laundering, 0.102% base rate),
+scored with bucketed empirical rates on causal stream-behavior
+features and graded on a time-split holdout, then run through a
+capacity-constrained queue simulation against rules and random review.
+
+| | |
+|---|---|
+| Laundering $ intercepted, 250 reviews/day | **82.7%** (probability-only queue: 21.0% · rules queue: 15.8%) |
+| Legitimate customers held per catch | **2.7** (random review: 705) |
+| Base rate | 0.102% — no honest risk score exceeds 4.98%, so fixed thresholds review nothing |
+| Kill criterion | roll back at 8 weeks if sampled leakage shows <60% of laundering value intercepted, or >5 legit held per catch, or >25% appeal overturns |
+
+### The package
+
+| Piece | What it is |
+|---|---|
+| [`the-instant-problem/memo/instant-memo.pdf`](the-instant-problem/memo/instant-memo.pdf) | The 4-page memo (+ appendix): recommendation first, diagnosis, proposal with arithmetic, measurement plan, risks, honest limitations. **Start here.** |
+| [`the-instant-problem/case-study-page/the-instant-problem-case-study.html`](the-instant-problem/case-study-page/the-instant-problem-case-study.html) | The full case study as a self-contained page: interactive queue explorer, the operator's insight blocks, receipts, glossary. |
+| [`the-instant-problem/analysis/`](the-instant-problem/analysis/) | The supporting model (`risk_v0.py`), its full results, and the tradeoff chart (the run's actual output, unaltered). |
+| [`the-instant-problem/docs/instant-takehome.md`](the-instant-problem/docs/instant-takehome.md) | The assignment prompt the study answers (company-neutral by design). |
+
+### Honest limits
+
+The evidence is a published simulator dataset — its laundering
+patterns are designed, not observed, and its amounts include
+wholesale-scale transfers unlike consumer P2P, so percentages and
+rankings are the findings, not absolute dollars. Labels are ground
+truth here; in production they arrive months late and only for caught
+flows. The memo's Limitations section says so plainly.
+
+---
+
+*Independent case studies. Not affiliated with DoorDash, Instacart,
+or any payments company; brand palettes are used for tailoring only.*

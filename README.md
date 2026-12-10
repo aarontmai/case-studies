@@ -3,30 +3,44 @@
 **Aaron Mai** · Strategy & Operations / General Manager candidate
 Background: Electrical Systems Engineer; previously Data Intelligence (software) at Samsung.
 
-This repo holds complete, self-directed operations case studies: a real
-problem, a working analysis on real data, a costed recommendation, and a
-pre-committed kill criterion. The structure is deliberate and reused
-across studies — see `docs/case-study-structure.md`.
+This repo holds complete, self-directed operations case studies, each
+run the way an S&O team runs a program: the decision stated up front,
+a diagnosis, the analysis commissioned to test it, a costed
+recommendation, and a pre-committed kill criterion. The structure is
+deliberate and reused across studies — see
+`docs/case-study-structure.md`.
 
 ---
 
 ## Featured: The On-Shelf Problem
 
-*Why grocery delivery promises what the shelf can't keep — and the
-calibrated availability system that closes the gap.*
+*Why grocery delivery promises what the shelf can't keep — and what an
+operator should do about it.*
 
 Partner-store grocery fulfillment runs in the low 90s while first-party
 stores hit 99%+. The root cause is not logistics; it is truth about a
 physical shelf. Store inventory feeds are arithmetic in/out — blind to
 shrinkage, mis-scans, planogram drift, and unbooked deliveries.
 
-**What was built:** a calibrated availability model over the Instacart
-open dataset (3,214,874 orders, 32,434,489 line items, 49,677
-products). For every product it outputs a probability the item can
-actually be picked — never a yes/no — using bucketed empirical rates
-with hierarchical shrinkage, graded on a time-split holdout.
+**The decision:** stop treating the store feed as truth. Run
+availability as probabilities instead of yes/no, hide only the tranche
+the evidence says is truly gone, manage the uncertain middle with the
+substitution flow instead of deletion, and pre-commit to the number
+that kills the program if it doesn't work.
 
-**Results (actual run outputs):**
+**The recommendation:** hide below a 0.40 pick-probability (kept-promise
+58.9% → 74.4% at 70% catalog coverage) — and *not* the aggressive 0.60
+threshold, whose prettier ratio is bought with 56% of the catalog,
+including items that are present more often than not.
+
+### The analysis behind it
+
+Decisions this size get pressure-tested, not asserted. The supporting
+analysis models item availability over the Instacart open dataset
+(3,214,874 orders, 32,434,489 line items, 49,677 products): for every
+product, a calibrated probability it can actually be picked, graded on
+a time-split holdout against two baselines — the store feed taken as
+truth, and the base rate.
 
 | | |
 |---|---|
@@ -41,7 +55,7 @@ with hierarchical shrinkage, graded on a time-split holdout.
 |---|---|
 | [`memo/on-shelf-memo.pdf`](memo/on-shelf-memo.pdf) | The 4-page memo (+ appendix): recommendation first, diagnosis, proposal with arithmetic, measurement plan, risks, honest limitations. **Start here.** |
 | [`case-study-page/on-shelf-case-study.html`](case-study-page/on-shelf-case-study.html) | The full case study as a self-contained page: interactive policy explorer, the operator's insight blocks, receipts, glossary. |
-| [`analysis/`](analysis/) | The model (`availability_v0.py`), its calibration table, the reliability chart (the model's actual output, unaltered), and the full run log. |
+| [`analysis/`](analysis/) | The supporting model (`availability_v0.py`), its calibration table, the reliability chart (the model's actual output, unaltered), and the full run log. |
 | [`docs/on-shelf-takehome.md`](docs/on-shelf-takehome.md) | The assignment prompt the study answers (company-neutral by design). |
 | [`docs/doordash-grocery-case-study.md`](docs/doordash-grocery-case-study.md) | The long-form written case study behind the memo. |
 | [`docs/figma-design-spec.md`](docs/figma-design-spec.md) | The design system spec for the companion wireframe. |
